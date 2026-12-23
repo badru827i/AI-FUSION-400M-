@@ -99,7 +99,12 @@ Run the coordinator tests with:
 PYTHONPATH=. pytest -q
 ```
 
-## 8. Development stages
+
+## 9. Native Android application
+
+The repository now includes the initial Kotlin/Jetpack Compose Android app foundation, a Room-backed local task queue, and a ten-role PAUSE coordinator. This is an early scaffold, not a complete app or release APK. Chat Core, official AI connection, worker execution, shared project memory, local tool permissions, local model runtime, and comprehensive tests remain in development. See [docs/ANDROID_ARCHITECTURE.md](docs/ANDROID_ARCHITECTURE.md). The Android CI workflow checks Kotlin compilation; APK packaging is intentionally deferred until the required modules are implemented and tested.
+
+## 10. Development stages
 
 - [x] Initial model scaffold and synthetic forward/backward test
 - [x] Model configuration aligned with implemented architecture
