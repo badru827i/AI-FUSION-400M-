@@ -1,7 +1,6 @@
 project:
   name: AI-FUSION-400M
   seed: 42
-
 model:
   vocab_size: 32000
   hidden_size: 1024
@@ -10,10 +9,8 @@ model:
   num_key_value_heads: 4
   intermediate_size: 2816
   max_seq_len: 2048
-  rope_theta: 10000.0
   dropout: 0.0
   tie_word_embeddings: true
-
 training:
   batch_size: 1
   gradient_accumulation_steps: 8
@@ -26,12 +23,10 @@ training:
   output_dir: outputs/aifusion-400m
   log_every: 1
   save_every: 1000
-
 data:
   train_file: data/processed/train.jsonl
   validation_file: data/processed/validation.jsonl
   text_key: text
-
-# Initial values are for smoke tests and architecture experiments.
-# Establish the final parameter count and GPU memory needs with a model summary
-# before any long training run.
+# Architecture currently uses learned absolute position embeddings.
+# RoPE is not implemented. Do not start real training until the tokenizer,
+# licensed dataset, training loop, and memory plan are ready.
