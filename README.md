@@ -1,53 +1,96 @@
 # AI-FUSION-400M
 
-An experimental language model being developed from random initialization for AI-FUSION Assistant. Target capabilities: Bahasa Malaysia + English, structured CAD/Text-to-3D instructions, and offline Android inference.
+Experimental decoder-only language-model project for the AI-FUSION ecosystem. The intended direction is Bahasa Malaysia + English, structured CAD/Text-to-3D instructions, and eventual offline Android inference.
 
-## Status: early scaffold
+> **Current truth:** this repository contains an experimental model implementation with randomly initialized weights. It is not a trained chatbot, not an INT4 model, and not integrated into an Android app.
 
-- [x] Repository and initial decoder-only Transformer implementation
-- [x] Initial configuration and synthetic forward/backward smoke test
-- [ ] Tokenizer training and versioning
-- [ ] Licensed corpus collection, filtering, deduplication, and splits
-- [ ] Complete real-data training loop
-- [ ] Instruction/CAD tuning and held-out evaluation
-- [ ] ONNX export and graph validation
-- [ ] INT4 quantization and quality/performance benchmarks
-- [ ] Android offline runtime integration
+## 1. Function map
 
-**Important:** this repository does not yet contain trained model weights. The current code is randomly initialized and is not an already-trained AI model. A smoke test only checks that code executes; it does not demonstrate language ability.
+| Component | Responsibility | Current status |
+|---|---|---|
+| Token embedding | Convert token IDs into hidden vectors | Implemented |
+| Position embedding | Add token-position information | Learned absolute embeddings implemented |
+| Causal self-attention | Restrict attention to current and previous tokens | Implemented |
+| Grouped-query attention | Share key/value heads across query heads | Implemented by repeating KV heads |
+| SwiGLU FFN | Transform token representations after attention | Implemented |
+| Transformer block | Combine attention, normalization, FFN and residual paths | Implemented |
+| Final RMSNorm + LM head | Produce vocabulary logits | Implemented |
+| Tied embeddings | Share input embedding and output projection weights | Implemented when enabled |
+| Shifted next-token loss | Compare predictions with next-token labels | Implemented |
+| Config validation | Reject invalid dimensions and dropout settings | Implemented |
+| Tokenizer | Convert Malay/English text to stable token IDs | Not implemented |
+| Dataset pipeline | Prepare licensed, deduplicated training examples | Not implemented |
+| Real training loop | Train on real tokenized data and validate checkpoints | Not implemented |
+| Instruction/CAD tuning | Teach chat and structured geometry output | Not implemented |
+| Evaluation | Measure language and geometry quality | Not implemented |
+| ONNX export | Export a trained checkpoint for runtime use | Not implemented |
+| INT4 quantization | Reduce model storage and inference cost | Not implemented |
+| Android runtime | Load and run the exported model on-device | Not implemented |
+| Geometry engine | Validate geometry JSON and generate actual mesh/OBJ | Not implemented here |
 
-## Quick start
+## 2. Model architecture
 
-Python 3.11+ recommended.
+The current model consists of token embeddings, learned absolute position embeddings, 28 decoder Transformer blocks in the default configuration, and a final RMSNorm plus vocabulary projection. Each block contains RMSNorm, causal grouped-query attention, RMSNorm, and a SwiGLU feed-forward network.
+
+**Architecture note:** the previous config contained rope_theta, but the code does not implement RoPE. That unused setting has been removed. The current implementation uses learned position embeddings.
+
+## 3. Commands
+
+Install dependencies:
 
 ```bash
 python -m venv .venv
-# Activate the virtual environment, then:
 pip install -r requirements.txt
+```
+
+Run the tiny synthetic smoke test:
+
+```bash
 python -m src.aifusion.train --config configs/model.yaml --smoke-test
 ```
 
-The smoke test creates synthetic token IDs and runs a forward/backward pass. It does not use or create a useful trained model.
+Run unit tests:
 
-## Dataset format
-
-The first training data format is JSON Lines, one JSON object per line:
-
-```json
-{"text": "Bina objek berbentuk kubus dengan sisi 20 mm."}
-{"text": "Create a symmetric mechanical bracket with four mounting holes."}
+```bash
+PYTHONPATH=. pytest -q
 ```
 
-These examples document the schema only. They are not a sufficient training corpus. Keep train/validation/test files separate, audit source licenses and provenance, remove duplicates, and never put private or sensitive text into the corpus.
+Run the full-training entry point:
 
-## Model lifecycle
+```bash
+python -m src.aifusion.train --config configs/model.yaml
+```
 
-Random initialization → pretraining → instruction/CAD tuning → evaluation → ONNX export → INT4 quantization → Android runtime tests.
+The last command currently constructs the model and reports that the real training pipeline is not implemented. It must not be mistaken for a training run.
 
-The language model should emit constrained, structured geometry instructions. A separate deterministic geometry engine must validate parameters and create the mesh. The language model alone cannot guarantee valid OBJ output.
+## 4. Geometry output direction
 
-## Training guidance
+src/aifusion/geometry_schema.json describes a proposed structured geometry instruction:
+- units: mm, cm, or m;
+- primitives: box, cylinder, sphere, cone, or mesh reference;
+- component size, position, optional rotation and parent ID;
+- optional symmetry flag.
 
-Do not launch long runs until the model parameter count, optimizer memory, sequence length, dataset, tokenizer, validation metrics, and available GPU memory have been checked. Start with a small smoke test, then a small real-data overfit test, then short measured runs before scaling up.
+This JSON schema is only a data contract. It does not generate a mesh or OBJ file. A separate deterministic geometry engine must validate dimensions, coordinate conventions, parent references, and mesh validity before export.
 
-Never commit large datasets, checkpoints, access tokens, or secrets to Git.
+## 5. Dataset rules
+
+The proposed input is UTF-8 JSONL with one non-empty text field per record. Keep source/license/provenance metadata in a separate manifest. Exclude private or sensitive content, deduplicate records, split by source/document, and reserve held-out evaluation data.
+
+See docs/DATASET.md.
+
+## 6. Development stages
+
+- [x] Initial model scaffold and synthetic forward/backward test
+- [x] Model configuration aligned with implemented architecture
+- [x] Component/function documentation
+- [ ] Tokenizer training and versioning
+- [ ] Licensed corpus collection and validation
+- [ ] Real-data training and checkpointing
+- [ ] Instruction/CAD tuning
+- [ ] Held-out Malay, English, and geometry evaluation
+- [ ] ONNX export and graph validation
+- [ ] INT4 quantization and benchmark
+- [ ] Android offline runtime integration
+
+Do not start long training runs until tokenizer, dataset, validation, optimizer settings, and hardware memory requirements are measured. Never commit datasets, model checkpoints, credentials, or secrets to Git.
