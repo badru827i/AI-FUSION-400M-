@@ -79,7 +79,27 @@ The proposed input is UTF-8 JSONL with one non-empty text field per record. Keep
 
 See docs/DATASET.md.
 
-## 6. Development stages
+## 7. Ten-agent coordinator (PAUSE mode)
+
+The first orchestration milestone is a local persistent task queue, not ten
+separate language models. The ten roles are Research, Planning, Coding,
+Analysis, Testing, Security, Knowledge, CAD/3D, Optimization and Quality
+Control. See docs/AGENT_RUNTIME.md.
+
+The coordinator starts paused until the host confirms ChatGPT is online.
+Tasks are saved locally while offline; active work is checkpointed and paused
+on disconnect, then queued for resumption after reconnect. The host application
+must provide connectivity, OAuth/API integration, worker implementations,
+permission checks and tool execution. The Python module does not connect to
+ChatGPT and does not store account credentials.
+
+Run the coordinator tests with:
+
+```bash
+PYTHONPATH=. pytest -q
+```
+
+## 8. Development stages
 
 - [x] Initial model scaffold and synthetic forward/backward test
 - [x] Model configuration aligned with implemented architecture
